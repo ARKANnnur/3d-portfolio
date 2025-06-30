@@ -11,13 +11,15 @@ interface ChaseCameraProps {
   offset?: THREE.Vector3;
   lookAtOffset?: THREE.Vector3;
   smoothness?: number;
+  followRotation?: boolean;
 }
 
 export function ChaseCamera({
   target,
   offset = new THREE.Vector3(0, 3, 7), // Kamera 3 unit di atas, 7 unit di belakang
-  lookAtOffset = new THREE.Vector3(0, 1, 0), // Kamera melihat sedikit di atas pivot target
+  lookAtOffset = new THREE.Vector3(0, 2, 0), // Kamera melihat sedikit di atas pivot target
   smoothness = 0.05,
+  followRotation = true,
 }: ChaseCameraProps) {
   const { camera } = useThree();
   camera.position.z = 50;
@@ -25,27 +27,46 @@ export function ChaseCamera({
   const desiredPosition = useRef(new THREE.Vector3()).current;
   const desiredLookAt = useRef(new THREE.Vector3()).current;
 
-  useFrame(() => {
-    // Periksa apakah target (RigidBody) sudah ada
+useFrame(() => {
     if (!target || !target.current) {
       return;
     }
 
-    // PERUBAHAN UTAMA DI SINI:
-    // Dapatkan posisi dari RigidBody menggunakan metode .translation()
+    // Dapatkan posisi dan rotasi dari RigidBody
     const targetPosition = target.current.translation();
+    const targetRotation = target.current.rotation();
 
-    // 1. Hitung posisi ideal kamera
-    // .add() akan memodifikasi desiredPosition, jadi kita copy dulu
-    desiredPosition.copy(targetPosition).add(offset);
+    if (followRotation) {
+      // === SOLUSI: TERAPKAN ROTASI TARGET PADA OFFSET ===
+      
+      // 1. Buat quaternion dari rotasi target
+      const targetQuaternion = new THREE.Quaternion(
+        targetRotation.x,
+        targetRotation.y,
+        targetRotation.z,
+        targetRotation.w
+      );
 
-    // 2. Interpolasi posisi kamera
+      // 2. Terapkan rotasi pada offset kamera
+      const rotatedOffset = offset.clone().applyQuaternion(targetQuaternion);
+      const rotatedLookAtOffset = lookAtOffset.clone().applyQuaternion(targetQuaternion);
+
+      // 3. Hitung posisi ideal kamera dengan offset yang sudah dirotasi
+      desiredPosition.copy(targetPosition).add(rotatedOffset);
+
+      // 4. Hitung titik look-at dengan offset yang sudah dirotasi
+      desiredLookAt.copy(targetPosition).add(rotatedLookAtOffset);
+
+    } else {
+      // Mode lama: hanya mengikuti posisi tanpa rotasi
+      desiredPosition.copy(targetPosition).add(offset);
+      desiredLookAt.copy(targetPosition).add(lookAtOffset);
+    }
+
+    // 5. Interpolasi posisi kamera
     camera.position.lerp(desiredPosition, smoothness);
 
-    // 3. Hitung titik yang akan dilihat kamera
-    desiredLookAt.copy(targetPosition).add(lookAtOffset);
-
-    // 4. Arahkan kamera ke titik tersebut
+    // 6. Arahkan kamera ke titik tersebut
     camera.lookAt(desiredLookAt);
   });
 

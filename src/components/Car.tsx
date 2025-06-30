@@ -2,8 +2,12 @@ import { useGLTF } from '@react-three/drei';
 import { useEffect, memo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { RapierRigidBody, RigidBody } from '@react-three/rapier';
-import { degToRad } from 'three/src/math/MathUtils.js';
+import {
+  CuboidCollider,
+  RapierRigidBody,
+  RigidBody,
+} from '@react-three/rapier';
+// import { degToRad } from 'three/src/math/MathUtils.js';
 import CustomText from './Custom-text';
 
 // Definisikan interface props jika Anda menggunakan TypeScript
@@ -38,12 +42,13 @@ const ModelComponent = memo(function Model({
   const { scene, nodes } = useGLTF(path);
   const [showGravity, setShowGravity] = useState(0);
   const gravityTriggered = useRef(false);
+  console.log(nodes);
 
   // Roda (Tires)
   const wheelFL = nodes.Wheel_FL_8 as THREE.Mesh;
   const wheelFR = nodes.Wheel_FR_21 as THREE.Mesh;
-  const wheelRL = nodes.Wheel_RL_19 as THREE.Mesh;
-  const wheelRR = nodes.Wheel_RR_23 as THREE.Mesh;
+  // const wheelRL = nodes.Wheel_RL_19 as THREE.Mesh;
+  // const wheelRR = nodes.Wheel_RR_23 as THREE.Mesh;
   // Pelek (Rims)
   const rimFL = nodes.rim_18 as THREE.Mesh;
   const rimFR = nodes.rim002_22 as THREE.Mesh;
@@ -53,15 +58,15 @@ const ModelComponent = memo(function Model({
   // fix position
   // wheelFL.position.set(0, 0, 0);
   // wheelFR.position.set(0, 0, 0);
-  wheelFL.position.y = 0.12;
-  wheelFR.position.y = 0.12;
-  wheelFR.rotation.x = degToRad(0);
-  wheelRL.position.y = 0.12;
-  wheelRR.position.y = 0.12;
-  rimFL.position.y = 0.12;
-  rimFR.position.y = 0.12;
-  rimRL.position.y = 0.12;
-  rimRR.position.y = 0.12;
+  // wheelFL.position.y = 0.12;
+  // wheelFR.position.y = 0.12;
+  // wheelFR.rotation.x = degToRad(0);
+  // wheelRL.position.y = 0.12;
+  // wheelRR.position.y = 0.12;
+  // rimFL.position.y = 0.12;
+  // rimFR.position.y = 0.12;
+  // rimRL.position.y = 0.12;
+  // rimRR.position.y = 0.12;
 
   // Handle keyboard controls
   useEffect(() => {
@@ -101,8 +106,10 @@ const ModelComponent = memo(function Model({
       // Reset jika ingin bisa trigger lagi
       gravityTriggered.current = false;
     }
+
     // console.log(carPhysicsRef.current.translation().z)
     const dt = Math.min(delta, 1 / 30);
+    // const dt = Math.max(Math.min(delta, 1 / 30), 1 / 120);
     const carPhysics = carPhysicsRef.current;
     const currentSpeed = speed * dt * 10; // Kecepatan untuk frame ini
     const currentRotationSpeed = rotationSpeed * dt * 5; // Rotasi untuk frame ini
@@ -255,11 +262,13 @@ const ModelComponent = memo(function Model({
         restitution={0.2} // Tidak terlalu memantul
         position={[0, 0.5, 45]}
         linearDamping={2} // Mencegah sliding berlebihan
-        angularDamping={1} // Menstabilkan dari putaran liar
+        angularDamping={3} // Menstabilkan dari putaran liar
         enabledRotations={[false, true, false]} // TIDAK AKAN TERGULING
         dominanceGroup={5}
+        colliders={false}
       >
         <primitive object={scene} scale={scale} rotation={[0, Math.PI, 0]} />;
+        <CuboidCollider args={[0.6, 0.5, 1.1]} position={[0, 0.5, 0.1]} />
       </RigidBody>
       <CustomText
         text={`ARTCODE`}

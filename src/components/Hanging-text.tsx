@@ -1,84 +1,176 @@
-import { Line, Text3D } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
-import { RapierRigidBody, RigidBody } from '@react-three/rapier';
-import { useRef, useState, useLayoutEffect } from 'react';
+import { Text3D } from '@react-three/drei';
+import { useRef, useMemo } from 'react';
 import * as THREE from 'three';
+import gsap from 'gsap';
+import { useFrame } from '@react-three/fiber';
+import { RapierRigidBody } from '@react-three/rapier';
 
-export function HangingText({}) {
-  // 1. Siapkan Ref untuk text dan State untuk menyimpan posisi tali
-  const textPhysiRef = useRef<RapierRigidBody>(null);
+export function HangingText({
+  char = 'A',
+  position,
+  carPosition,
+  rotation = { x: 0, y: 0, z: 0 },
+  bottomPosition = 'top',
+  trigger,
+}: {
+  char: string;
+  position: { x: number; y: number; z: number };
+  rotation?: { x: number; y: number; z: number };
+  carPosition: React.RefObject<RapierRigidBody | null>;
+  bottomPosition?: 'top' | 'bottom' | undefined;
+  trigger?: number;
+}) {
   const textRef = useRef<THREE.Mesh>(null);
-  const [ropePoints, setRopePoints] = useState<THREE.Vector3[]>([
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(0, 1, 0),
-  ]); // Nilai awal sementara
+  const lineRef = useRef<THREE.Line | null>(null);
+  const animationTriggered = useRef(false);
+  const line = useMemo(() => {
+    const geometry = new THREE.BufferGeometry();
+    const material = new THREE.LineBasicMaterial({
+      color: 'black',
+      linewidth: 5,
+    });
+    return new THREE.Line(geometry, material);
+  }, []);
 
-  // 2. Gunakan useLayoutEffect untuk mengukur setelah render
-  useLayoutEffect(() => {
-    // Pastikan ref sudah terpasang
-    if (textRef.current) {
-      const textMesh = textRef.current;
+  const basePosition = useRef(
+    new THREE.Vector3(position.x, position.y, position.z)
+  ); // anchor base
 
-      // 3. Hitung bounding box dari geometri text
-      // Bounding box memberikan informasi ukuran dalam koordinat LOKAL
-      textMesh.geometry.computeBoundingBox();
-      const box = textMesh.geometry.boundingBox!;
+  const anchorY = 15;
 
-      // 4. Kalkulasi titik tengah atas (top-center) dalam koordinat LOKAL
-      const topY = box.max.y;
-      const centerX = box.min.x + (box.max.x - box.min.x) / 2;
+  const startHangingAnimations = () => {
+    const mesh = textRef.current;
+    if (!mesh) return;
 
-      // 5. Dapatkan posisi dasar dari Text3D (koordinat DUNIA)
-      const textBasePosition = textMesh.position;
+    // Hentikan animasi sebelumnya untuk menghindari tumpukan
+    gsap.killTweensOf(mesh.position);
+    gsap.killTweensOf(mesh.rotation);
 
-      // 6. Tentukan posisi titik bawah dan atas tali di koordinat DUNIA
-      const ropeBottom = new THREE.Vector3(
-        textBasePosition.x + centerX, // Posisi X text + offset tengah X lokal
-        textBasePosition.y + topY, // Posisi Y text + offset atas Y lokal
-        textBasePosition.z // Posisi Z text
-      );
+    // Animasi mengapung (y), berputar (z), dan bergoyang (x, z)
+    gsap.to(mesh.position, {
+      y: '+=1.0',
+      duration: 1.2,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+    });
+    gsap.to(mesh.rotation, {
+      z: '+=0.1',
+      duration: 1.5,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+    });
+    gsap.to(mesh.position, {
+      x: '+=1.6',
+      z: '+=1.5',
+      duration: 2,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+    });
+  };
 
-      const ropeTop = new THREE.Vector3()
-        .copy(ropeBottom)
-        .add(new THREE.Vector3(0, 3, 0)); // Buat tali 3 unit lebih tinggi
+  useFrame(() => {
+    if (!carPosition.current || !textRef.current || !lineRef.current) return;
+    const mesh = textRef.current;
+    const line = lineRef.current;
 
-      // 7. Update state dengan posisi tali yang sudah benar
-      setRopePoints([ropeBottom, ropeTop]);
+    mesh.geometry.computeBoundingBox();
+    const box = mesh.geometry.boundingBox!;
+    const topY = box.max.y;
+    const centerX = box.min.x + (box.max.x - box.min.x) / 2;
+
+    // === SOLUSI DENGAN ROTATION ===
+    // 1. Dapatkan posisi anchor point dalam koordinat lokal
+    const localAnchorPoint = new THREE.Vector3(
+      centerX,
+      bottomPosition === 'top' ? topY : box.min.y + 0.1,
+      0
+    );
+
+    // 2. Terapkan rotasi pada anchor point
+    const eulerRotation = new THREE.Euler(
+      (rotation?.x * Math.PI) / 180 || 0,
+      (rotation?.y * Math.PI) / 180 || 0,
+      (rotation?.z * Math.PI) / 180 || 0
+    );
+
+    // Buat matrix rotasi dari euler
+    const rotationMatrix = new THREE.Matrix4().makeRotationFromEuler(
+      eulerRotation
+    );
+
+    // Transformasi anchor point dengan rotasi
+    const rotatedAnchorPoint = localAnchorPoint
+      .clone()
+      .applyMatrix4(rotationMatrix);
+
+    // 3. Dapatkan posisi dunia dan tambahkan offset yang sudah dirotasi
+    const bottom = new THREE.Vector3();
+    mesh.getWorldPosition(bottom);
+    bottom.add(rotatedAnchorPoint);
+
+    const top = new THREE.Vector3(bottom.x, anchorY, bottom.z);
+    line.geometry.setFromPoints([bottom, top]);
+    line.geometry.attributes.position.needsUpdate = true;
+
+    // === TAMBAHAN: Pastikan line selalu visible ===
+    line.visible = true;
+
+    // === TAMBAHAN: Force geometry update ===
+    line.geometry.computeBoundingBox();
+    line.geometry.computeBoundingSphere();
+
+    const zPos = Math.round(carPosition.current.translation().z);
+
+    // --- SOLUSI 2: UBAH KONDISI & AKSI ---
+    // Periksa apakah mobil di posisi 40 DAN animasi belum pernah dijalankan
+    if (zPos === trigger && !animationTriggered.current) {
+      // Set flag menjadi true agar tidak menjalankan ini lagi
+      animationTriggered.current = true;
+
+      console.log('Memicu animasi perpindahan teks!');
+
+      // Hentikan animasi goyangan 'y' yang sedang berjalan agar tidak konflik
+      gsap.killTweensOf(textRef.current.position, 'y');
+
+      // Ganti .set() dengan animasi GSAP yang mulus
+      gsap.to(textRef.current.position, {
+        y: 3,
+        duration: 1.5,
+        ease: 'power2.inOut',
+        onComplete: () => {
+          // Setelah selesai, mulai lagi animasi goyangan dari posisi baru
+          startHangingAnimations();
+        },
+      });
     }
-  }, []); // Array dependensi kosong agar hanya berjalan sekali setelah render pertama
 
-  useFrame((state, delta) => {
-    if (textPhysiRef.current) {
-      const randomY = (Math.random() * 2 - 1) * 1.5;
-      textPhysiRef.current.setAngvel(new THREE.Vector3(0, randomY, 0), true);
-    }
+    // console.log(zPos);
   });
+
+  const eulerRotation = new THREE.Euler(
+    (rotation?.x * Math.PI) / 180,
+    (rotation?.y * Math.PI) / 180,
+    (rotation?.z * Math.PI) / 180
+  );
 
   return (
     <>
-      <Line
-        points={ropePoints} // Gunakan posisi dari state
-        color="black"
-        lineWidth={3}
-      />
-      <RigidBody
-        type="dynamic"
-        colliders="cuboid"
-        name="hanging-text"
-        ref={textPhysiRef}
-        gravityScale={0}
+      <primitive object={line} ref={lineRef} />
+
+      <Text3D
+        font="/font/Sub.json"
+        ref={textRef}
+        size={1.4}
+        height={0.4}
+        position={basePosition.current.toArray()}
+        rotation={eulerRotation}
       >
-        <Text3D
-          font="/font/Sub.json"
-          ref={textRef}
-          size={1.4}
-          height={0.4}
-          position={[0, 3, 40]} // Atur posisi dasar di sini
-        >
-          A
-          <meshNormalMaterial />
-        </Text3D>
-      </RigidBody>
+        {char}
+        <meshNormalMaterial />
+      </Text3D>
     </>
   );
 }
