@@ -166,6 +166,11 @@ export default function Introduction({
           A
         </div>
       </div>
+
+      <div className={`top-0 left-0 text-white font-mono font-bold bg-slate-900 px-2 py-0.5 transform inline-block border-4 border-yellow-400 invisible hidden absolute ${isShow ? 'lg:visible' : 'lg:invisible'} transition duration-300 ease-in-out transform`}>
+        Use Arrow keyboard to move the car ↑ ↓ → ←
+      </div>
+
       <div
         ref={panelRef}
         style={{ opacity: 0, display: 'none' }}
@@ -233,7 +238,9 @@ export default function Introduction({
 
       {/* button for mobile or tablet */}
       <div
-        className={`absolute bottom-0 right-0 flex justify-between select-none z-10 h-auto w-full ${hideButton ? 'opacity-0 lg:opacity-0' : 'opacity-100 lg:opacity-0'}`}
+        className={`absolute bottom-0 right-0 flex justify-between select-none z-10 h-auto w-full ${
+          hideButton ? 'opacity-0 lg:opacity-0' : 'opacity-100 lg:opacity-0'
+        }`}
       >
         <div className="flex flex-col m-[2%] gap-y-4">
           <button
