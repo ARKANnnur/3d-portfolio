@@ -146,7 +146,7 @@ export default function Home() {
                 <directionalLight
                   castShadow
                   position={[5, 10, 5]}
-                  intensity={0.3}
+                  intensity={1}
                   shadow-mapSize-width={512}
                   shadow-mapSize-height={512}
                 />
