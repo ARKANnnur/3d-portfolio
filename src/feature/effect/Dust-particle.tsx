@@ -15,10 +15,10 @@ export default function DustParticles({
   const meshRefRight = useRef<THREE.InstancedMesh>(null); // Partikel ban kanan
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const positionsLeft = useRef<Array<[number, number, number]>>(
-    Array.from({ length: count }, () => [0, -999, 0])
+    Array.from({ length: count }, () => [0, 0, 0])
   );
   const positionsRight = useRef<Array<[number, number, number]>>(
-    Array.from({ length: count }, () => [0, -999, 0])
+    Array.from({ length: count }, () => [0, 0, 0])
   );
   const lastLogTime = useRef(0);
   const lastCarPos = useRef({ x: 0, y: 0, z: 0 });
@@ -26,6 +26,11 @@ export default function DustParticles({
   useFrame((state) => {
     const now = state.clock.elapsedTime;
     if (!target.current) return;
+    const currentSpeed = target.current.linvel(); // Dapatkan velocity
+    const isMoving =
+      Math.abs(currentSpeed.x) > 0.1 || Math.abs(currentSpeed.z) > 0.1;
+
+    if (!isMoving) return;
 
     const carPos = target.current.translation();
     const rotationQuat = target.current.rotation();

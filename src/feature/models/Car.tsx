@@ -50,10 +50,10 @@ const ModelComponent = memo(function Model({
   // const wheelRL = nodes.Wheel_RL_19 as THREE.Mesh;
   // const wheelRR = nodes.Wheel_RR_23 as THREE.Mesh;
   // Pelek (Rims)
-  const rimFL = nodes.rim_18 as THREE.Mesh;
-  const rimFR = nodes.rim002_22 as THREE.Mesh;
-  const rimRL = nodes.rim001_20 as THREE.Mesh;
-  const rimRR = nodes.rim003_24 as THREE.Mesh;
+  // const rimFL = nodes.rim_18 as THREE.Mesh;
+  // const rimFR = nodes.rim002_22 as THREE.Mesh;
+  // const rimRL = nodes.rim001_20 as THREE.Mesh;
+  // const rimRR = nodes.rim003_24 as THREE.Mesh;
 
   // fix position
   // wheelFL.position.set(0, 0, 0);
@@ -166,19 +166,19 @@ const ModelComponent = memo(function Model({
     if (movement.current.forward) {
       // car.translateZ(currentSpeed);
       carPhysics.applyImpulse(dir.multiplyScalar(currentSpeed), true);
-      rimFL.rotation.x += currentRotationSpeed;
-      rimFR.rotation.x += currentRotationSpeed;
-      rimRL.rotation.x += currentRotationSpeed;
-      rimRR.rotation.x += currentRotationSpeed;
+      // rimFL.rotation.x += currentRotationSpeed;
+      // rimFR.rotation.x += currentRotationSpeed;
+      // rimRL.rotation.x += currentRotationSpeed;
+      // rimRR.rotation.x += currentRotationSpeed;
     }
     if (movement.current.backward) {
       const backwardMove = -currentSpeed * 1;
       // car.translateZ(backwardMove); // Mundur lebih lambat
       carPhysics.applyImpulse(dir.multiplyScalar(backwardMove), true);
-      rimFL.rotation.x -= backwardMove;
-      rimFR.rotation.x -= backwardMove;
-      rimRL.rotation.x -= backwardMove;
-      rimRR.rotation.x -= backwardMove;
+      // rimFL.rotation.x -= backwardMove;
+      // rimFR.rotation.x -= backwardMove;
+      // rimRL.rotation.x -= backwardMove;
+      // rimRR.rotation.x -= backwardMove;
     }
   });
 
